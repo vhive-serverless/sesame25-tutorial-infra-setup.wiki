@@ -1,7 +1,7 @@
 # Demo
 ### [vHive](./vHive-Demo)
 
-### [Dirigen](./Dirigen-Demo)
+### [Dirigent](./Dirigent-Demo)
 
 ### [ServerlessLLM](./ServerlessLLM-Demo)
 
