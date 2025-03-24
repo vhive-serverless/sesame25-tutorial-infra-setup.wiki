@@ -1,65 +1,80 @@
 # Setup
-We will demonstrate the demo in a vscode terminal(the server is only reachable through vscode tunnel). By the time the demo starts, I should have already prepared everything, but in case there is any disconnection/issue with the server, I will still record the procedure of setting up here step by step:
+1. Set model dir
+```
+export MODEL_FOLDER=/mnt/nvme0n1/lrq/
+``` 
+2. Use docker compose to setup the demo
+Use the following docker compose yaml file:
+```yml
+services:
+  # Head Node
+  sllm_head:
+    build:
+      context: ../../
+      dockerfile: Dockerfile
+    image: lrq619/sllm:latest
+    container_name: sllm_head
+    environment:
+      - MODEL_FOLDER=${MODEL_FOLDER}
+      - MODE=HEAD
+    ports:
+      - "6379:6379"    # Redis port
+      - "8343:8343"    # ServerlessLLM port
+    networks:
+      - sllm_network
+    command: ["--pushgateway_url", "pushgateway:9091"]
+  
+  pushgateway:
+    image: prom/pushgateway
+    container_name: prometheus_pushgateway
+    ports:
+      - "9091:9091"
+    networks:
+      - sllm_network
 
-  0. Frist, use `nvidia-smi` to check if there is any process running on GPUs, if there is, clean all redudant processes first. Then, use `ray stop` to stop any hanging ray cluster.
-  1. Start ray head node:
+  # Worker Node 0
+  sllm_worker_0:
+    build:
+      context: ../../
+      dockerfile: Dockerfile
+    image: lrq619/sllm:latest
+    container_name: sllm_worker_0
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: ["gpu"]
+              device_ids: ["0"] # Assigns GPU 0 to the worker
+    environment:
+      - WORKER_ID=0
+      - STORAGE_PATH=/models
+      - MODE=WORKER
+    networks:
+      - sllm_network
+    volumes:
+      - ${MODEL_FOLDER}:/models
+    command: ["--mem-pool-size", "4GB", "--registration-required", "true"] # Customize the memory pool size here
+
+networks:
+  sllm_network:
+    driver: bridge
+    name: sllm
+```
+Then executes `docker compose -f examples/docker/demo-docker-compose.yml up -d up`
+3. Register model
 ```
 conda activate sllm
-ray start --head --port=6379 --num-cpus=4 --num-gpus=0 \
---resources='{"control_node": 1}' --block
-```
-  2. Open a new terminal
-```
-conda activate sllm-worker
-ray start --address=0.0.0.0:6379 --num-cpus=4 --num-gpus=4 \
---resources='{"worker_node": 1, "worker_id_0": 1}' --block
-```
-  3. Open a new terminal
-```
-conda activate sllm-worker
-sllm-store start
-```
-4. Open a new terminal
-```
-cd ~/proj/prometheus
-./pushgateway
-```
-5. Open a new terminal
+sllm-cli deploy --model facebook/opt-125m
+``` 
+4. Start prometheus
 ```
 cd ~/proj/prometheus
 ./prometheus --config.file=prometheus.yml
 ```
-After the above steps, setup is done, there should be 5 active terminals after setup, Ruiqi will start them in advance using tmux, you can check if there are 5 active tmux sessions.
 
 # Demo
-On the demo, we will run the following commands on Ruiqi's laptop's vscode terminal, all steps in the setup should be done before the demo starts. If not, please contact him asap.
-1. On a new vscode terminal, type the following commands:
-```
-conda activate sllm
-sllm-serve start --pushgateway_url localhost:9091
-```
-The expected output would be:
-```
-INFO:     Started server process [2850785]
-INFO:     Waiting for application startup.
-INFO:     Application startup complete.
-INFO:     Uvicorn running on http://0.0.0.0:8343 (Press CTRL+C to quit)
-(SllmController pid=2850887, ip=129.215.164.142) INFO 02-27 07:50:28 controller.py:66] Starting scheduler
-(SllmController pid=2850887) INFO 02-27 07:50:23 controller.py:57] Starting store manager
-(FcfsScheduler pid=2851056, ip=129.215.164.142) INFO 02-27 07:50:29 fcfs_scheduler.py:54] Starting FCFS scheduler
-(FcfsScheduler pid=2851056, ip=129.215.164.142) INFO 02-27 07:50:29 fcfs_scheduler.py:111] Starting control loop
-```
-2. Open another terminal
-```
-conda activate sllm
-sllm-cli deploy --model meta-llama/Meta-Llama-3-8B
-```
-Expected output:
-```
-INFO 02-27 08:03:39 deploy.py:160] Deploying model Qwen/Qwen2.5-7B-Instruct.
-INFO 02-27 08:06:33 deploy.py:170] Model registered successfully.
-```
-3. Now, in the same terminal, open a chatbox application
+1. Now, in the same terminal, open a chatbox application
 ```
 cd ~/proj/demo/
 conda activate demo
