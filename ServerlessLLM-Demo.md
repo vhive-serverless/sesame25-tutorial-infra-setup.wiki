@@ -99,3 +99,39 @@ On the input, type `cmd:send_requests`, the script will start to send 100 reques
 
 # Clean up
 Can just keep it running, or if you want, can also ctrl+c on the terminal you started the `sllm-serve start --pushgateway_url localhost:9091` command
+
+# AMD demo
+1. Login to hacchead node:
+```
+ssh lrq619@xacchead.d2.comp.nus.edu.sg
+```
+Then login to hacc-gpu4 node:
+```
+ssh lrq619@hacc-gpu4 -p 23
+```
+2. Start the singularity image using apptainer:
+```
+apptainer exec --rocm --bind /data/lrq619/models:/models /data/lrq619/sllm_store_rocm.sif /bin/bash
+```
+3. After enter apptainer, execute the following:
+```
+conda activate py_3.10
+sllm-store start --storage-path /models > ./sllm_store.log 2>&1 &
+python load_vllm_model.py --model-name "facebook/opt-1.3b" --storage-path "/models"
+```
+4. Expected output:
+```
+Capturing CUDA graph shapes: 100%|██████████████████████████████████████████████████████████████| 35/35 [00:12<00:00,  2.70it/s]
+INFO 03-27 14:50:36 model_runner.py:1549] Graph capturing finished in 13 secs, took 0.06 GiB
+INFO 03-27 14:50:36 llm_engine.py:431] init engine (profile, create kv cache, warmup model) took 17.12 seconds
+Processed prompts: 100%|███████████████████| 4/4 [00:00<00:00, 12.59it/s, est. speed input: 81.86 toks/s, output: 201.51 toks/s]
+Prompt: 'Hello, my name is', Generated text: ' Joel, and I have been working as a web designer/developer for the'
+Prompt: 'The president of the United States is', Generated text: " speaking in an increasingly important national security forum and he's not using the right words"
+Prompt: 'The capital of France is', Generated text: " Paris.\nYeah but you couldn't get it through a French newspaper!"
+Prompt: 'The future of AI is', Generated text: ' literally in your hands\nDespite all the hype, AI isn’t here'
+```
+5. Cleaning
+```
+ps -ef | grep sllm-store
+kill -9 <pid>
+```
