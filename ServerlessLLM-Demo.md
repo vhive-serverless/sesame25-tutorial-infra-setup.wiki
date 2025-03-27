@@ -117,6 +117,7 @@ apptainer exec --rocm --bind /data/lrq619/models:/models /data/lrq619/sllm_store
 ```
 conda activate py_3.10
 sllm-store start --storage-path /models > ./sllm_store.log 2>&1 &
+# Wait for around 20 seconds, check if sllm-store starts
 python load_vllm_model.py --model-name "facebook/opt-1.3b" --storage-path "/models"
 ```
 4. Expected output:
