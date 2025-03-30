@@ -45,7 +45,7 @@ services:
           devices:
             - driver: nvidia
               capabilities: ["gpu"]
-              device_ids: ["0"] # Assigns GPU 0 to the worker
+              device_ids: ["0","1","2","3"] # Assigns GPU 0 to the worker
     environment:
       - WORKER_ID=0
       - STORAGE_PATH=/models
@@ -54,7 +54,7 @@ services:
       - sllm_network
     volumes:
       - ${MODEL_FOLDER}:/models
-    command: ["--mem-pool-size", "4GB", "--registration-required", "true"] # Customize the memory pool size here
+    command: ["--mem-pool-size", "16GB", "--registration-required", "true"] # Customize the memory pool size here
 
 networks:
   sllm_network:
@@ -65,7 +65,7 @@ Then executes `docker compose -f examples/docker/demo-docker-compose.yml up -d`
 3. Register model
 ```
 conda activate sllm
-sllm-cli deploy --model facebook/opt-125m
+sllm-cli deploy --model "meta-llama/Llama-3.2-3B-Instruct"
 ``` 
 4. Start prometheus
 ```
