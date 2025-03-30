@@ -61,7 +61,7 @@ networks:
     driver: bridge
     name: sllm
 ```
-Then executes `docker compose -f examples/docker/demo-docker-compose.yml up -d up`
+Then executes `docker compose -f examples/docker/demo-docker-compose.yml up -d`
 3. Register model
 ```
 conda activate sllm
